@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 
-MODULE_TEMPLATE_DIR="module"
 CWD=$(pwd)
 TEMP_DIR="temp"
 BIN_DIR="bin"
@@ -777,12 +776,12 @@ build_rv() {
 		return 0
 	fi
 
-	if [ "$mode_arg" = module ]; then
-		build_mode_arr=(module)
+	if [ "$mode_arg" = corepatch ]; then
+		build_mode_arr=(corepatch)
 	elif [ "$mode_arg" = apk ]; then
 		build_mode_arr=(apk)
 	elif [ "$mode_arg" = both ]; then
-		build_mode_arr=(apk module)
+		build_mode_arr=(apk corepatch)
 	fi
 
 	pr "Choosing version '${version}' for ${table}"
@@ -828,7 +827,7 @@ build_rv() {
 		rm -rf "${stock_apk}-zip" || :
 		return 0
 	fi
-	if isoneof "module" "${build_mode_arr[@]}"; then
+	if isoneof "corepatch" "${build_mode_arr[@]}"; then
 		if ! sig_op=$(python3 .github/apk_sig.py extract "$sig_src" "$sig_file" 2>&1); then
 			epr "APK sig backup failed '$sig_src': $sig_op"
 			rm -rf "${stock_apk}-zip" "$sig_file" || :
@@ -866,15 +865,15 @@ build_rv() {
 			fi
 			if [ "${args[apk_excluded_patches]-}" ]; then patcher_args+=("$(join_args "${args[apk_excluded_patches]}" -d)"); fi
 			if [ "${args[apk_included_patches]-}" ]; then patcher_args+=("$(join_args "${args[apk_included_patches]}" -e)"); fi
-		elif [ "$build_mode" = "module" ]; then
+		elif [ "$build_mode" = "corepatch" ]; then
 			if [ -n "$microg_patch" ]; then
 				patcher_args+=("-d \"${microg_patch}\"")
 			fi
 			if [ -n "$branding_patch" ]; then
 				patcher_args+=("-d \"${branding_patch}\"")
 			fi
-			if [ "${args[module_excluded_patches]-}" ]; then patcher_args+=("$(join_args "${args[module_excluded_patches]}" -d)"); fi
-			if [ "${args[module_included_patches]-}" ]; then patcher_args+=("$(join_args "${args[module_included_patches]}" -e)"); fi
+			if [ "${args[corepatch_excluded_patches]-}" ]; then patcher_args+=("$(join_args "${args[corepatch_excluded_patches]}" -d)"); fi
+			if [ "${args[corepatch_included_patches]-}" ]; then patcher_args+=("$(join_args "${args[corepatch_included_patches]}" -e)"); fi
 		else
 			abort unreachable
 		fi
@@ -893,7 +892,7 @@ build_rv() {
 			patcher_args+=("-e 'j-hc Update Check Res' -OcurrentTag='\"${NEXT_VER_CODE}\"' -OupdateRepo='\"${GITHUB_REPOSITORY}\"'")
 		fi
 
-		if [ "$build_mode" = "module" ]; then
+		if [ "$build_mode" = "corepatch" ]; then
 			if grep -Fq "Name: Disable Play Store updates" <<<"$list_patches"; then
 				patcher_args+=("-e 'Disable Play Store updates'")
 			elif grep -Fq "Name: Change version code" <<<"$list_patches"; then
@@ -949,101 +948,29 @@ build_rv() {
 			fi
 			continue
 		fi
-		local out_arches=("$arch") cur_arch cur_arch_f cur_apk cur_mpn cur_upj
+		local out_arches=("$arch") cur_arch cur_arch_f cur_apk
 		[ "$arch" = "all" ] && out_arches+=("arm64-v8a")
 		for cur_arch in "${out_arches[@]}"; do
 			cur_arch_f="${cur_arch// /}"
 			cur_apk="$patched_apk"
-			cur_mpn="${args[module_prop_name]}"
-			cur_upj="${table,,}-update.json"
 			if [ "$cur_arch" != "$arch" ]; then
 				cur_apk="${TEMP_DIR}/tmp.${app_name_l}-${rv_brand_f}-${version_f}-${cur_arch_f}.apk"
 				strip_apk_arm64 "$patched_apk" "$cur_apk" || continue
-				cur_mpn="${cur_mpn}-arm64"
-				cur_upj="${table,,}-arm64-update.json"
 			fi
-			local base_template
-			base_template=$(mktemp -d -p "$TEMP_DIR")
-			cp -a $MODULE_TEMPLATE_DIR/. "$base_template"
-
-			module_config "$base_template" "$pkg_name" "$version" "$cur_arch"
-
-			local patches_ver="${patches_jar##*-}"
-			module_prop \
-				"rvmm_nm_${cur_mpn}" \
-				"${app_name} ${args[rv_brand]} (NoMount)" \
-				"${version} (patches ${patches_ver})" \
-				"Standalone ${app_name} ${args[rv_brand]} module, mounted via NoMount. Do NOT use this with original j-hc module or maxsteeel's rvmm-nomount" \
-				"https://raw.githubusercontent.com/${GITHUB_REPOSITORY-}/update/${cur_upj}" \
-				"$base_template"
-
-			local module_output="${app_name_l}-${rv_brand_f}-nomount-module-v${version_f}-${cur_arch_f}.zip"
-			pr "Packing module ${table} (${cur_arch_f})"
-			cp -f "$cur_apk" "${base_template}/base-rvmm-nm.apk"
-
-			if [ "${args[include_stock]}" != "disable" ]; then
-				mkdir -p "${base_template}/stock/"
-				if [ "${args[include_stock]}" = "merged" ]; then
-					cp -f "$stock_apk" "${base_template}/stock/base.apk"
-				elif [ "${args[include_stock]}" = "split" ]; then
-					if [ ! -f "${stock_apk}.apkm" ]; then
-						epr "Cannot include as 'split' because stock apk of $table_name is not a bundle"
-						return 0
-					fi
-					if [ "$cur_arch" = "arm64-v8a" ]; then
-						unzip -j "${stock_apk}.apkm" '*.apk' -x '*x86_64.apk' -x '*x86.apk' -x '*armeabi_v7a.apk' -d "${base_template}/stock/" >/dev/null 2>&1
-					elif [ "$cur_arch" = "arm-v7a" ]; then
-						unzip -j "${stock_apk}.apkm" '*.apk' -x '*x86_64.apk' -x '*x86.apk' -x '*arm64_v8a.apk' -d "${base_template}/stock/" >/dev/null 2>&1
-					elif [ "$cur_arch" = "x86" ]; then
-						unzip -j "${stock_apk}.apkm" '*.apk' -x '*x86_64.apk' -x '*arm64_v8a.apk' -x '*armeabi_v7a.apk' -d "${base_template}/stock/" >/dev/null 2>&1
-					elif [ "$cur_arch" = "x86_64" ]; then
-						unzip -j "${stock_apk}.apkm" '*.apk' -x '*x86.apk' -x '*arm64_v8a.apk' -x '*armeabi_v7a.apk' -d "${base_template}/stock/" >/dev/null 2>&1
-					else
-						unzip -j "${stock_apk}.apkm" '*.apk' -x '*x86_64.apk' -x '*x86.apk' -d "${base_template}/stock/" >/dev/null 2>&1
-					fi
-				fi
-			fi
-
-			pushd >/dev/null "$base_template" || abort "Module template dir not found"
-			zip -"$COMPRESSION_LEVEL" -FSqr "${CWD}/${BUILD_DIR}/${module_output}" .
-			popd >/dev/null || :
-			pr "Built ${table} (root): '${BUILD_DIR}/${module_output}'"
 
 			local corepatch_output="${BUILD_DIR}/${app_name_l}-${rv_brand_f}-v${version_f}-${cur_arch_f}-corepatch.apk"
-      if sig_op=$(python3 .github/apk_sig.py apply "$cur_apk" "$sig_file" "$corepatch_output" 2>&1); then
+			if sig_op=$(python3 .github/apk_sig.py apply "$cur_apk" "$sig_file" "$corepatch_output" 2>&1); then
 				pr "Built ${table} (CorePatch): '${corepatch_output}'"
 			else
-        epr "APK sig apply failed '${table}': $sig_op"
+				epr "APK sig apply failed '${table}': $sig_op"
 				rm -f "$corepatch_output"
 			fi
 			[ "$cur_apk" != "$patched_apk" ] && rm -f "$cur_apk" || :
-			rm -rf "$base_template" || :
 		done
+		[ "${NORB:-}" != true ] && rm -f "$patched_apk" || :
 	done
-  rm -f "$sig_file" || :
+	rm -f "$sig_file" || :
 }
 
 list_args() { tr -d '\t\r' <<<"$1" | tr -s ' ' | sed 's/" "/"\n"/g' | sed 's/\([^"]\)"\([^"]\)/\1'\''\2/g' | grep -v '^$' || :; }
 join_args() { list_args "$1" | sed "s/^/${2} /" | paste -sd " " - || :; }
-
-module_config() {
-	local ma=""
-	if [ "$4" = "arm64-v8a" ]; then
-		ma="arm64"
-	elif [ "$4" = "arm-v7a" ]; then
-		ma="arm"
-	fi
-	echo "PKG_NAME=$2
-PKG_VER=$3
-MODULE_ARCH=$ma" >"$1/config"
-}
-module_prop() {
-	echo "id=${1}
-name=${2}
-version=v${3}
-versionCode=${NEXT_VER_CODE}
-author=nleloc
-description=${4}" >"${6}/module.prop"
-
-	if [ "$ENABLE_MODULE_UPDATE" = true ]; then echo "updateJson=${5}" >>"${6}/module.prop"; fi
-}

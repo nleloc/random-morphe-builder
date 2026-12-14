@@ -23,7 +23,6 @@ vtf() { if ! isoneof "${1}" "true" "false"; then abort "ERROR: '${1}' is not a v
 # -- Main config --
 toml_prep "${1:-config.toml}" || abort "could not find config file '${1:-config.toml}'\n\tUsage: $0 <config.toml>"
 main_config_t=$(toml_get_table_main)
-COMPRESSION_LEVEL=$(toml_get "$main_config_t" compression-level) || COMPRESSION_LEVEL="9"
 if ! PARALLEL_JOBS=$(toml_get "$main_config_t" parallel-jobs); then
 	if [ "$OS" = Android ]; then PARALLEL_JOBS=1; else PARALLEL_JOBS=$(nproc); fi
 fi
@@ -41,12 +40,6 @@ if [ "${2-}" = "--config-update" ]; then
 fi
 
 : >build.md
-ENABLE_MODULE_UPDATE=$(toml_get "$main_config_t" enable-module-update) || ENABLE_MODULE_UPDATE=true
-if [ "$ENABLE_MODULE_UPDATE" = true ] && [ -z "${GITHUB_REPOSITORY-}" ]; then
-	pr "You are building locally. Module updates will not be enabled."
-	ENABLE_MODULE_UPDATE=false
-fi
-if ((COMPRESSION_LEVEL > 9)) || ((COMPRESSION_LEVEL < 0)); then abort "compression-level must be within 0-9"; fi
 
 for file in "$TEMP_DIR"/*/changelog.md; do
 	[ -f "$file" ] && : >"$file"
@@ -88,25 +81,20 @@ for table_name in $(toml_get_table_names); do
 	if [ -n "${app_args[apk_excluded_patches]}" ] && [[ ${app_args[apk_excluded_patches]} != *'"'* ]]; then abort "patch names inside apk-excluded-patches must be quoted"; fi
 	app_args[apk_included_patches]=$(toml_get "$t" apk-included-patches) || app_args[apk_included_patches]=""
 	if [ -n "${app_args[apk_included_patches]}" ] && [[ ${app_args[apk_included_patches]} != *'"'* ]]; then abort "patch names inside apk-included-patches must be quoted"; fi
-	app_args[module_excluded_patches]=$(toml_get "$t" module-excluded-patches) || app_args[module_excluded_patches]=""
-	if [ -n "${app_args[module_excluded_patches]}" ] && [[ ${app_args[module_excluded_patches]} != *'"'* ]]; then abort "patch names inside module-excluded-patches must be quoted"; fi
-	app_args[module_included_patches]=$(toml_get "$t" module-included-patches) || app_args[module_included_patches]=""
-	if [ -n "${app_args[module_included_patches]}" ] && [[ ${app_args[module_included_patches]} != *'"'* ]]; then abort "patch names inside module-included-patches must be quoted"; fi
+	app_args[corepatch_excluded_patches]=$(toml_get "$t" corepatch-excluded-patches) || app_args[corepatch_excluded_patches]=""
+	if [ -n "${app_args[corepatch_excluded_patches]}" ] && [[ ${app_args[corepatch_excluded_patches]} != *'"'* ]]; then abort "patch names inside corepatch-excluded-patches must be quoted"; fi
+	app_args[corepatch_included_patches]=$(toml_get "$t" corepatch-included-patches) || app_args[corepatch_included_patches]=""
+	if [ -n "${app_args[corepatch_included_patches]}" ] && [[ ${app_args[corepatch_included_patches]} != *'"'* ]]; then abort "patch names inside corepatch-included-patches must be quoted"; fi
 	app_args[exclusive_patches]=$(toml_get "$t" exclusive-patches) && vtf "${app_args[exclusive_patches]}" "exclusive-patches" || app_args[exclusive_patches]=false
 	app_args[version]=$(toml_get "$t" version) || app_args[version]="auto"
 	app_args[app_name]=$(toml_get "$t" app-name) || app_args[app_name]=$table_name
 	app_args[patcher_args]=$(toml_get "$t" patcher-args) || app_args[patcher_args]=""
 	app_args[table]=$table_name
 	app_args[build_mode]=$(toml_get "$t" build-mode) && {
-		if ! isoneof "${app_args[build_mode]}" both apk module; then
-			abort "ERROR: build-mode '${app_args[build_mode]}' is not a valid option for '${table_name}': only 'both', 'apk' or 'module' is allowed"
+		if ! isoneof "${app_args[build_mode]}" both apk corepatch; then
+			abort "ERROR: build-mode '${app_args[build_mode]}' is not a valid option for '${table_name}': only 'both', 'apk' or 'corepatch' is allowed"
 		fi
 	} || app_args[build_mode]=apk
-	app_args[include_stock]=$(toml_get "$t" include-stock) && {
-		if ! isoneof "${app_args[include_stock]}" disable merged split; then
-			abort "ERROR: include-stock '${app_args[include_stock]}' is not a valid option for '${table_name}': only 'disable', 'merged' or 'split' is allowed"
-		fi
-	} || app_args[include_stock]=merged
 
 	for dl_from in "${DL_SRCS[@]}"; do
 		if app_args[${dl_from}_dlurl]=$(toml_get "$t" "${dl_from}-dlurl"); then
@@ -126,20 +114,14 @@ for table_name in $(toml_get_table_names); do
 
 	app_args[pkg_name]=$(toml_get "$t" pkg-name) || app_args[pkg_name]=""
 	app_args[dpi]=$(toml_get "$t" dpi) || app_args[dpi]=""
-	table_name_f=${table_name,,}
-	table_name_f=${table_name_f// /-}
-	app_args[module_prop_name]=$(toml_get "$t" module-prop-name) || app_args[module_prop_name]="${table_name_f}"
 
 	if [ "${app_args[arch]}" = both ]; then
 		app_args[table]="$table_name (arm64-v8a)"
 		app_args[arch]="arm64-v8a"
-		module_prop_name_b=${app_args[module_prop_name]}
-		app_args[module_prop_name]="${module_prop_name_b}-arm64"
 		idx=$((idx + 1))
 		build_rv "$(declare -p app_args)" &
 		app_args[table]="$table_name (arm-v7a)"
 		app_args[arch]="arm-v7a"
-		app_args[module_prop_name]="${module_prop_name_b}-arm"
 		if ((idx >= PARALLEL_JOBS)); then
 			wait -n
 			idx=$((idx - 1))
@@ -147,11 +129,6 @@ for table_name in $(toml_get_table_names); do
 		idx=$((idx + 1))
 		build_rv "$(declare -p app_args)" &
 	else
-		if [ "${app_args[arch]}" = "arm64-v8a" ]; then
-			app_args[module_prop_name]="${app_args[module_prop_name]}-arm64"
-		elif [ "${app_args[arch]}" = "arm-v7a" ]; then
-			app_args[module_prop_name]="${app_args[module_prop_name]}-arm"
-		fi
 		idx=$((idx + 1))
 		build_rv "$(declare -p app_args)" &
 	fi
@@ -160,8 +137,7 @@ wait
 _clean_tmp
 if [ -z "$(ls -A1 "${BUILD_DIR}")" ]; then abort "All builds failed."; fi
 
-log "Use [HMA-OSS](https://github.com/frknkrc44/HMA-OSS/releases) to hide apps from Play Store to prevent updates. (CorePatch variant don't need it)"
-log "\n> [!WARNING]\n> NoMount variant require [NoMount](https://github.com/maxsteeel/nomount) to install.  \n> CorePatch variant require [CorePatch](https://github.com/LSPosed/CorePatch/releases) or [PMPatch](https://github.com/vova7878-modules/PMPatch/releases) to install.  \n> Non-root variant may require [MicroG-RE](https://github.com/MorpheApp/MicroG-RE/releases) to work."
+log "> [!WARNING]\n> CorePatch variant require [CorePatch](https://github.com/LSPosed/CorePatch/releases) or [PMPatch](https://github.com/vova7878-modules/PMPatch/releases) to install.  \n> Non-root variant may require [MicroG-RE](https://github.com/MorpheApp/MicroG-RE/releases) to work."
 log "\n[my-rvmm-build](https://github.com/nleloc/my-rvmm-build)\n"
 log "$(cat "$TEMP_DIR"/*/changelog.md)"
 

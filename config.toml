@@ -1,4 +1,3 @@
-enable-module-update = true # set this to false if you do not want to receive updates for the module
 parallel-jobs = 3
 
 # add 'enabled = false' for not patching a specific app or remove it from the config
@@ -33,7 +32,7 @@ excluded-patches = """\
 'Zhuyin Quick Traditional/Simplified Toggle' \
 'Zhuyin Slide Input' \
 """
-module-excluded-patches = """\
+corepatch-excluded-patches = """\
 'Package Rename' \
 'Add Gboard Signature Bypass' \
 """
@@ -44,7 +43,7 @@ patches-source = "https://github.com/browzomje/browzomje-patches"
 arch = "arm64-v8a"
 apkmirror-dlurl = "https://www.apkmirror.com/apk/pinterest/pinterest-one-destination-for-a-world-of-inspiration"
 archive-dlurl = "https://archive.org/download/nrvmm-original-apk/apks/com.pinterest"
-module-excluded-patches = "'Repair Firebase registration'"
+corepatch-excluded-patches = "'Repair Firebase registration'"
 
 [Locket]
 build-mode = "both"

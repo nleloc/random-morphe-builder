@@ -13,7 +13,6 @@ There exists an example below with all defaults shown and all the keys explicitl
 
 ```toml
 parallel-jobs = 1                    # amount of cores to use for parallel patching, if not set $(nproc) is used
-compression-level = 9                # module zip compression level
 remove-rv-integrations-checks = true # remove checks from the extension
 dpi = "nodpi anydpi 120-640dpi"      # dpi packages to be searched in order. default: "nodpi anydpi"
 
@@ -28,7 +27,7 @@ cli-version = "v5.0.0"       # 'latest', 'dev', or a version number. default: "l
 [Some-App]
 app-name = "SomeApp" # if set, release name becomes SomeApp instead of Some-App. default is same as table name, which is 'Some-App' here.
 enabled = true       # whether to build the app. default: true
-build-mode = "apk"   # 'both', 'apk' or 'module'. default: apk
+build-mode = "apk"   # 'both', 'apk' or 'corepatch'. default: apk
 
 # 'auto' option gets the latest possible version supported by all the included patches
 # 'latest' gets the latest stable without checking patches support. 'beta' gets the latest beta/alpha
@@ -50,9 +49,8 @@ excluded-patches = """\
 included-patches = "'Some Patch'"                          # whitespace seperated list of non-default patches to include. default: ""
 apk-excluded-patches = ""                                  # patches to exclude only for 'apk' (non-root) builds. default: ""
 apk-included-patches = ""                                  # patches to include only for 'apk' (non-root) builds. default: ""
-module-excluded-patches = ""                               # patches to exclude only for 'module' (NoMount/CorePatch) builds. default: ""
-module-included-patches = ""                               # patches to include only for 'module' (NoMount/CorePatch) builds. default: ""
-include-stock = "merged"                                   # 'merged', 'split' or 'disable'. default: merged
+corepatch-excluded-patches = ""                            # patches to exclude only for 'corepatch' builds. default: ""
+corepatch-included-patches = ""                            # patches to include only for 'corepatch' builds. default: ""
 exclusive-patches = false                                  # exclude all patches by default. default: false
 
 # enables in-app update check for `apk` build-mode. default: false
@@ -62,7 +60,6 @@ apkmirror-dlurl = "https://www.apkmirror.com/apk/inc/app"
 # direct download url. the url must point to an apk file with name format shown in this example
 direct-dlurl = "https://website/com.google.android.youtube-20.40.45-all.apk"
 
-module-prop-name = "some-app-module"                       # module prop name.
 dpi = "360-480dpi"                                         # used to select apk variant from apkmirror. default: nodpi
 arch = "arm64-v8a"                                         # 'arm64-v8a', 'arm-v7a', 'all', 'both'. 'both' downloads both arm64-v8a and arm-v7a. default: all
 ```
