@@ -1,5 +1,5 @@
-Locket: 2.2.3  
-Chess: 4.10.36-googleplay  
+Gboard: 18.8.3.1022711984-release-arm64-v8a  
+Twitter: 12.50.0-prod.01  
 Use [HMA-OSS](https://github.com/frknkrc44/HMA-OSS/releases) to hide apps from Play Store to prevent updates. (CorePatch variant don't need it)  
 
 > [!WARNING]
@@ -9,17 +9,18 @@ Use [HMA-OSS](https://github.com/frknkrc44/HMA-OSS/releases) to hide apps from P
 
 [my-rvmm-build](https://github.com/nleloc/my-rvmm-build)
   
-Patches: https://github.com/hyzor/hyzor-morphe-patches/patches-1.22.3.mpp  
-[Changelog](https://github.com/hyzor/hyzor-morphe-patches/releases/tag/v1.22.3)
+Patches: https://github.com/crimera/piko/patches-3.13.0-dev.2.mpp  
+[Changelog](https://github.com/crimera/piko/releases/tag/v3.13.0-dev.2)
 
-CLI: https://github.com/MorpheApp/morphe-cli/morphe-desktop-2.7.0-all.jar  
-Patches: https://github.com/toidicakhia/morphe-app-patches/patches-1.15.0.mpp  
-[Changelog](https://github.com/toidicakhia/morphe-app-patches/releases/tag/v1.15.0)  
+Patches: https://github.com/jasonwu1994/Gboard-patches/patches-5.1.0.mpp  
+[Changelog](https://github.com/jasonwu1994/Gboard-patches/releases/tag/v5.1.0)
+
+CLI: https://github.com/MorpheApp/morphe-cli/morphe-desktop-2.7.0-all.jar    
 
 Skipped:  
-Patches: https://github.com/jasonwu1994/Gboard-patches/patches-5.0.1.mpp  
+Patches: https://github.com/hyzor/hyzor-morphe-patches/patches-1.22.3.mpp  
 Patches: https://github.com/RookieEnough/De-Vanced/patches-1.6.6.mpp  
+Patches: https://github.com/toidicakhia/morphe-app-patches/patches-1.15.0.mpp  
 Patches: https://github.com/browzomje/browzomje-patches/patches-1.23.0.mpp  
 Patches: https://codeberg.org/hoodles/morphe-patches/patches-1.47.1.mpp    
-Patches: https://github.com/MorpheApp/morphe-patches/patches-2.5.0.mpp    
-Patches: https://github.com/crimera/piko/patches-3.13.0-dev.1.mpp    
+Patches: https://github.com/MorpheApp/morphe-patches/patches-2.5.0.mpp      
