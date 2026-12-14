@@ -61,9 +61,21 @@ excluded-patches = "'Upload size debug'"
 
 [ProtonVPN]
 build-mode = "both"
-patches-source = "https://codeberg.org/hoodles/morphe-patches"
+patches-source = "https://github.com/hxreborn/morphe-patches"
+patches-version = "dev"
 arch = "arm64-v8a"
 apkmirror-dlurl = "https://www.apkmirror.com/apk/proton-technologies-ag/protonvpn-secure-and-free-vpn/"
+included-patches = """\
+'Floating navigation bar'\
+"""
+
+[ProtonMail]
+build-mode = "both"
+patches-source = "https://github.com/hxreborn/morphe-patches"
+patches-version = "dev"
+arch = "arm64-v8a"
+apkmirror-dlurl = "https://www.apkmirror.com/apk/proton-technologies-ag/protonmail-encrypted-email/"
+archive-dlurl = "https://archive.org/download/nrvmm-original-apk/apks/ch.protonmail.android"
 
 [Reddit-Morphe]
 app-name = "Reddit"
@@ -90,3 +102,13 @@ apkmirror-dlurl = "https://www.apkmirror.com/apk/chess-com/chess-play-learn"
 arch = "arm64-v8a"
 dpi = "120-640dpi"
 patcher-args = "-e 'Stockfish analysis' -OstockfishEngine=arm64-v8a"
+
+[Capcut]
+build-mode = "both"
+patches-source = "https://github.com/durgesh0505/chiggi_morphe_patches"
+patches-version = "dev"
+apkmirror-dlurl = "https://www.apkmirror.com/apk/bytedance-pte-ltd/capcut/"
+arch = "arm64-v8a"
+excluded-patches = """\
+'Bypass Unsafe Package Modal' \
+"""
