@@ -138,7 +138,6 @@ _clean_tmp
 if [ -z "$(ls -A1 "${BUILD_DIR}")" ]; then abort "All builds failed."; fi
 
 log "> [!WARNING]\n> CorePatch variant require [CorePatch](https://github.com/LSPosed/CorePatch/releases) or [PMPatch](https://github.com/vova7878-modules/PMPatch/releases) to install.  \n> Non-root variant may require [MicroG-RE](https://github.com/MorpheApp/MicroG-RE/releases) to work."
-log "\n[my-rvmm-build](https://github.com/nleloc/my-rvmm-build)\n"
 log "$(cat "$TEMP_DIR"/*/changelog.md)"
 
 SKIPPED=$(cat "$TEMP_DIR"/skipped 2>/dev/null || :)
